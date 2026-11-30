@@ -21,6 +21,10 @@
             await #expect(processExitsWith: .success) { [home = home as String] in
                 setenv("CFFIXED_USER_HOME", home, 1)
                 guard URL.applicationSupportDirectory.path(percentEncoded: false).hasPrefix(home) else { exit(EXIT_FAILURE) }
+                // The suite's time limit stops at the parent, which waits for the child to exit,
+                // so a WebSocket call whose completion never runs would stall the whole run. The
+                // alarm's default action ends the child instead, and the test fails on the signal.
+                alarm(30)
                 func talk(to url: URL) async throws -> URLSessionWebSocketTask {
                     let task = URLSession.shared.webSocketTask(with: url)
                     task.resume()
@@ -69,6 +73,10 @@
             await #expect(processExitsWith: .success) { [home = home as String] in
                 setenv("CFFIXED_USER_HOME", home, 1)
                 guard URL.applicationSupportDirectory.path(percentEncoded: false).hasPrefix(home) else { exit(EXIT_FAILURE) }
+                // The suite's time limit stops at the parent, which waits for the child to exit,
+                // so a WebSocket call whose completion never runs would stall the whole run. The
+                // alarm's default action ends the child instead, and the test fails on the signal.
+                alarm(30)
                 /// What the app sees, as text: each message or error its sends, receives and pings
                 /// get, through the async and the completion-handler APIs, and the close codes and
                 /// reasons the tasks report after the server's close and the app's.

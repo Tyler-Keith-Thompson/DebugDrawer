@@ -36,8 +36,12 @@
                     switch state {
                     case .ready:
                         if let port = listener.port?.rawValue, claim() { continuation.resume(returning: port) }
-                    case let .failed(error):
+                    // A listener that can't bind waits for the network to change, which on
+                    // loopback never comes, so waiting fails the start as failing does.
+                    case let .failed(error), let .waiting(error):
                         if claim() { continuation.resume(throwing: error) }
+                    case .cancelled:
+                        if claim() { continuation.resume(throwing: CancellationError()) }
                     default:
                         break
                     }
