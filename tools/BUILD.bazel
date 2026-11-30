@@ -17,6 +17,14 @@ python_test(
     ],
 )
 
+# The PreToolUse hook (.claude/settings.json) that holds back heavy commands on a busy machine.
+python_test(
+    name = "load_gate_test",
+    size = "small",
+    src = "load_gate_test.py",
+    data = ["load-gate"],
+)
+
 # The precompiled shaders (tools/metallibs.py) against the Metal sources they were compiled from.
 python_test(
     name = "metallibs_test",

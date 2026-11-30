@@ -4,7 +4,7 @@ load("@rules_apple//apple:tvos.bzl", "tvos_build_test")
 load("@rules_apple//apple:visionos.bzl", "visionos_build_test")
 load("@rules_apple//apple:watchos.bzl", "watchos_build_test")
 load("//tools:catalyst.bzl", "catalyst_build_test")
-load("//tools:docc.bzl", "docc_archive")
+load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # The release-build sidecar receiver: serves a sidecar app, over the app group's store, only the capabilities the host enables (feature flag and experiment overrides, log level elevation, diagnostics capture, bug reports the host triggers, environment switching among the backends the host allowlists, reading and editing the UserDefaults keys the host allowlists, or any plugin model), within sessions the sidecar opens, refusing and auditing everything else; UI-less, with no interception.
@@ -21,8 +21,24 @@ docc_archive(
     module = ":DebugDrawerReceiver",
     catalog = glob(["*.docc/**"], allow_empty = True),
     require_documentation = True,
+    platform_symbol_graphs = select({
+        "@platforms//os:macos": [
+            ":DebugDrawerReceiverIOSSymbolGraph",
+        ],
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# The module's symbol graph for each of DOCS_PLATFORMS' devices, which its archive documents with
+# the host's on a Mac.
+docc_symbol_graph(
+    name = "DebugDrawerReceiverIOSSymbolGraph",
+    module = ":DebugDrawerReceiver",
+    platform = "ios",
+    minimum_os_version = "17.0",
+    tags = ["manual"],
 )
 
 # Builds the library for the visionOS simulator, so `bazel build //...` checks it compiles

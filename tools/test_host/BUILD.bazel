@@ -1,5 +1,18 @@
 load("@rules_apple//apple:ios.bzl", "ios_application")
 load("//tools:swift_rules.bzl", "swift_library")
+load("//tools/apple_simulator:test_runner.bzl", "apple_simulator_test_runner")
+
+# The runner every generated ios_unit_test names, which runs it inside the host below. Not
+# rules_apple's default, which hands a --test_filter to XCTest alone, so a filter matched no Swift
+# Testing test. .bazelrc names no --ios_simulator_device (this project's iOS tests take
+# //tools:ios_test_runner, TESTED_PLATFORMS), so the device is the one that runner and
+# `just test-ios` use, and the runtime Xcode's iOS SDK's.
+apple_simulator_test_runner(
+    name = "runner",
+    device_type = "iPad Pro 13-inch (M5)",
+    platform = "ios",
+    visibility = ["//visibility:public"],
+)
 
 swift_library(
     name = "TestHostLibrary",

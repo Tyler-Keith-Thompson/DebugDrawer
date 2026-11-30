@@ -3,7 +3,7 @@
 load("@rules_apple//apple:tvos.bzl", "tvos_build_test")
 load("@rules_apple//apple:visionos.bzl", "visionos_build_test")
 load("//tools:catalyst.bzl", "catalyst_build_test")
-load("//tools:docc.bzl", "docc_archive")
+load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # The app's state cleared as a fresh install leaves it, by category: UserDefaults, keychain items, the container's files, caches, cookies, the URL cache and the app's own cleanup, each listed with what it will delete, confirmed, then relaunched on macOS or quit elsewhere.
@@ -27,8 +27,24 @@ docc_archive(
         "//Sources/DebugDrawer:DebugDrawerDocumentation",
         "//Sources/DebugDrawerAppStateReset:DebugDrawerAppStateResetDocumentation",
     ],
+    platform_symbol_graphs = select({
+        "@platforms//os:macos": [
+            ":DebugDrawerAppStateResetPluginIOSSymbolGraph",
+        ],
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# The module's symbol graph for each of DOCS_PLATFORMS' devices, which its archive documents with
+# the host's on a Mac.
+docc_symbol_graph(
+    name = "DebugDrawerAppStateResetPluginIOSSymbolGraph",
+    module = ":DebugDrawerAppStateResetPlugin",
+    platform = "ios",
+    minimum_os_version = "17.0",
+    tags = ["manual"],
 )
 
 # Builds the library for the visionOS simulator, so `bazel build //...` checks it compiles

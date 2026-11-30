@@ -15,8 +15,8 @@
             ///
             /// The AppKit counterpart of `debugLocalPlugin(_:)`: the other windows' drawers don't
             /// list the plugin. A sheet's window registers for the window the sheet is on. The window
-            /// needn't be attached yet; its drawer lists the plugin once ``attach(to:)`` or
-            /// ``toggle(in:)`` attaches it. The registration ends when the window closes, or when
+            /// needn't be attached yet; its drawer lists the plugin once ``attach(to:)-(NSWindow)`` or
+            /// ``toggle(in:)-(NSWindow)`` attaches it. The registration ends when the window closes, or when
             /// ``unregisterLocal(id:token:)`` is passed the token. In release builds it does nothing.
             ///
             /// - Parameters:

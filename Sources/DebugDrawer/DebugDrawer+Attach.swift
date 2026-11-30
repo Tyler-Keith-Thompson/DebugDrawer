@@ -35,7 +35,7 @@
             /// `debugDrawer()` calls this for the window its view is in; call it yourself from an
             /// AppKit app, once the window exists. Attaching a window twice does nothing; a sheet
             /// attaches the window it is on. The drawer's open state belongs to the window:
-            /// ``isOpen`` and ``toggle()`` act on the key window's, and ``toggle(in:)`` on the
+            /// ``isOpen`` and ``toggle()`` act on the key window's, and ``toggle(in:)-(NSWindow)`` on the
             /// window given. It lists the global plugins and the local plugins of the window's own
             /// views. The drawer detaches when the window closes. In release builds it does nothing.
             ///
@@ -61,7 +61,7 @@
             /// Opens the drawer in `window` if it is closed there and closes it if it is open,
             /// whichever window is key; the other windows' drawers stay as they are.
             ///
-            /// A window not attached yet is attached first, as ``attach(to:)`` does, so an AppKit
+            /// A window not attached yet is attached first, as ``attach(to:)-(NSWindow)`` does, so an AppKit
             /// app can open the drawer in any of its windows with this call alone. A sheet's window
             /// opens the drawer of the window the sheet is on. In release builds it does nothing.
             ///
@@ -94,7 +94,7 @@
             /// `debugDrawer()` calls this for the scene its view is in; call it yourself from a
             /// UIKit app's scene delegate, once the scene has connected. Attaching a scene twice
             /// does nothing. The drawer's open state belongs to the scene: ``isOpen`` and
-            /// ``toggle()`` act on the scene in front, and ``toggle(in:)`` on the scene given. It
+            /// ``toggle()`` act on the scene in front, and ``toggle(in:)-(UIWindowScene)`` on the scene given. It
             /// lists the global plugins and the local plugins of the scene's own views. The drawer
             /// detaches when the scene disconnects. In release builds it does nothing.
             ///
@@ -118,7 +118,7 @@
             /// Opens the drawer in `scene` if it is closed there and closes it if it is open,
             /// whichever scene is in front; the other scenes' drawers stay as they are.
             ///
-            /// A scene not attached yet is attached first, as ``attach(to:)`` does, so a UIKit app
+            /// A scene not attached yet is attached first, as ``attach(to:)-(UIWindowScene)`` does, so a UIKit app
             /// can open the drawer in any of its scenes with this call alone. In release builds it
             /// does nothing.
             ///

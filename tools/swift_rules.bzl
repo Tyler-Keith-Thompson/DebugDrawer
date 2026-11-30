@@ -56,6 +56,15 @@ def swift_library(name, features = [], copts = [], **kwargs):
         **kwargs
     )
 
+# IssueReporting finds Swift Testing's recorder (IssueReportingTestSupport) with dlopen of its
+# shared library, then dlsym on the main executable. Bazel links that library statically, so on
+# Linux its symbols are visible to dlsym only when the test exports them; without this,
+# `reportIssue` in a test records nothing and `withKnownIssue` fails. macOS finds them already.
+_TEST_LINKOPTS = select({
+    "@platforms//os:linux": ["-Xlinker", "--export-dynamic"],
+    "//conditions:default": [],
+})
+
 # Plugins keep their files in Application Support and Caches under the home folder, which on macOS
 # Foundation reads from CFFIXED_USER_HOME, never from HOME. A test target's `env` can't name the
 # run's TEST_TMPDIR, and a relative CFFIXED_USER_HOME hangs AppKit's view tests, so a runner script
@@ -93,12 +102,13 @@ _home_folder_test = rule(
     test = True,
 )
 
-def swift_test(name, features = [], copts = [], tags = [], size = None, visibility = None, **kwargs):
+def swift_test(name, features = [], copts = [], linkopts = [], tags = [], size = None, visibility = None, **kwargs):
     """A swift_test, `<name>Binary`, that `bazel test` runs as `<name>` in a home folder of its own."""
     _swift_test(
         name = name + "Binary",
         features = features + _FIRST_PARTY_FEATURES,
         copts = copts + _FIRST_PARTY_COPTS,
+        linkopts = linkopts + _TEST_LINKOPTS,
         package_name = _PACKAGE_NAME,
         # `manual`: `bazel test //...` runs it through `name` alone.
         tags = tags + ["manual"],

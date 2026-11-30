@@ -125,7 +125,7 @@ in `.build/docs`. Start with these:
 - [What the Plugins Need from the App](Sources/DebugDrawer/DebugDrawer.docc/PluginRequirements.md) and
   [Release Builds](Sources/DebugDrawer/DebugDrawer.docc/ReleaseBuilds.md)
 
-To work on DebugDrawer itself, see `AGENTS.md`.
+To work on DebugDrawer itself, see `AGENTS.md`, and `docs/agents/` for its step-by-step how-tos.
 
 ## License
 

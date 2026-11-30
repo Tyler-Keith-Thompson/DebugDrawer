@@ -3,7 +3,7 @@
 load("@rules_apple//apple:tvos.bzl", "tvos_build_test")
 load("@rules_apple//apple:visionos.bzl", "visionos_build_test")
 load("//tools:catalyst.bzl", "catalyst_build_test")
-load("//tools:docc.bzl", "docc_archive")
+load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # Protanopia, deuteranopia, tritanopia and grayscale simulated live over the views marked debugColorVision(), with a color-matrix shader in linear RGB, picked in the drawer or cycled from the HUD, so meaning carried only by color shows.
@@ -25,8 +25,24 @@ docc_archive(
     deps = [
         "//Sources/DebugDrawer:DebugDrawerDocumentation",
     ],
+    platform_symbol_graphs = select({
+        "@platforms//os:macos": [
+            ":DebugDrawerColorVisionPluginIOSSymbolGraph",
+        ],
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# The module's symbol graph for each of DOCS_PLATFORMS' devices, which its archive documents with
+# the host's on a Mac.
+docc_symbol_graph(
+    name = "DebugDrawerColorVisionPluginIOSSymbolGraph",
+    module = ":DebugDrawerColorVisionPlugin",
+    platform = "ios",
+    minimum_os_version = "17.0",
+    tags = ["manual"],
 )
 
 # The module's Metal sources and the Swift files tools/metallibs.py compiles them into, which

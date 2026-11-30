@@ -4,7 +4,7 @@ load("@rules_apple//apple:tvos.bzl", "tvos_build_test")
 load("@rules_apple//apple:visionos.bzl", "visionos_build_test")
 load("@rules_apple//apple:watchos.bzl", "watchos_build_test")
 load("//tools:catalyst.bzl", "catalyst_build_test")
-load("//tools:docc.bzl", "docc_archive")
+load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # The analytics events the app records, live, newest first, with their time and properties: search by name, key or value, each open as inspector rows and JSON to copy, all exported as a JSON file.
@@ -28,8 +28,24 @@ docc_archive(
         "//Sources/DebugDrawer:DebugDrawerDocumentation",
         "//Sources/DebugDrawerAnalytics:DebugDrawerAnalyticsDocumentation",
     ],
+    platform_symbol_graphs = select({
+        "@platforms//os:macos": [
+            ":DebugDrawerAnalyticsPluginIOSSymbolGraph",
+        ],
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# The module's symbol graph for each of DOCS_PLATFORMS' devices, which its archive documents with
+# the host's on a Mac.
+docc_symbol_graph(
+    name = "DebugDrawerAnalyticsPluginIOSSymbolGraph",
+    module = ":DebugDrawerAnalyticsPlugin",
+    platform = "ios",
+    minimum_os_version = "17.0",
+    tags = ["manual"],
 )
 
 # Builds the library for the visionOS simulator, so `bazel build //...` checks it compiles
