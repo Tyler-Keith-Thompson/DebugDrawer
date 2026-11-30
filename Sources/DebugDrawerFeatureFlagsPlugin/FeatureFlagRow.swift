@@ -42,7 +42,7 @@
                 Toggle(isOn: Binding(get: { isOn }, set: { onOverride(.bool($0)) })) {
                     title
                 }
-                .toggleStyle(.switch)
+                .switchToggleStyle()
                 .controlSize(.small)
 
             case let .number(number):

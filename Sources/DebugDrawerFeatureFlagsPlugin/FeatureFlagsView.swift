@@ -55,7 +55,7 @@
         private var filters: some View {
             stacked {
                 Toggle("Overridden only", isOn: $isOverriddenOnly)
-                    .toggleStyle(.switch)
+                    .switchToggleStyle()
                     .controlSize(.small)
                     .debugDrawerFont(.body)
                 if !dynamicTypeSize.isAccessibilitySize {

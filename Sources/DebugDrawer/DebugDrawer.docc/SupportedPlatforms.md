@@ -16,7 +16,9 @@ builds for:
 - watchOS 10 or later, where it is a list of the plugins (see Apple Watch, below).
 
 Analytics, Databases and Localization also build for visionOS, tvOS and watchOS, and Color
-Vision and Reset App State for visionOS and tvOS. The other plugins build for macOS and iOS only,
+Vision and Reset App State for visionOS and tvOS. Feature Flags builds for tvOS too, where its
+switches need tvOS 18; on tvOS 17 each flag is tvOS's default toggle. The other plugins build for
+macOS and iOS only,
 so an app on another platform registers plugins of its own.
 
 iOS includes Mac Catalyst: an iOS app built for the Mac shows the iOS drawer in its window. The
