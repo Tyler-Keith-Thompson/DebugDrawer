@@ -338,21 +338,28 @@
         /// request's answer to its delivery. Called on the client thread.
         private func complete(error: Error?) {
             if let redirect, error == nil, let httpResponse {
-                // URL loading asks the app's delegate about a redirect on a queue of its own, and
-                // adds what it hears after the delegate chose to follow to the target's body. So
-                // the redirect, its response and its body go over together, before the delegate
-                // is asked: loading keeps them if the delegate refuses, and drops them if it
-                // follows. A conditioned request's latency has been waited out; its redirect's
-                // short body isn't paced.
+                // URL loading asks the app's delegate about a redirect on a queue of its own. It
+                // holds what the protocol sent before: the delegate refusing makes the redirect's
+                // response and body the task's answer, and following drops them. A refusal sends
+                // nothing back, so the protocol must still finish; but a finish that arrives once
+                // loading has committed to follow ends the task with the redirect's response, and
+                // the follow's stop reaches this thread only later. Loading sets the task's
+                // current request to the redirect's as it commits, so the finish goes in a later
+                // turn of this thread, after a stop already queued, and only while the task still
+                // asks for this request. A conditioned request's latency is over; its body unpaced.
                 delivery?.cancel()
                 record(error: nil)
                 guard !isStopped else { return }
-                client?.urlProtocol(self, wasRedirectedTo: redirect.request, redirectResponse: redirect.response)
                 client?.urlProtocol(self, didReceive: httpResponse, cacheStoragePolicy: .notAllowed)
                 if !heldBody.isEmpty {
                     client?.urlProtocol(self, didLoad: heldBody)
                 }
-                client?.urlProtocolDidFinishLoading(self)
+                client?.urlProtocol(self, wasRedirectedTo: redirect.request, redirectResponse: redirect.response)
+                onClientThread { [self] in
+                    let followed = redirect.request.url != request.url && task?.currentRequest?.url == redirect.request.url
+                    guard !isStopped, !followed else { return }
+                    client?.urlProtocolDidFinishLoading(self)
+                }
                 return
             }
             if let delivery {
