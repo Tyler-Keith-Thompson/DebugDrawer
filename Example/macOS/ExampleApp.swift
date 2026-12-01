@@ -212,23 +212,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
-        // Release builds have no drawer, so there it does nothing. A menu item, unlike a hidden button, is listed
-        // in the menu bar and reachable through accessibility.
+        // A menu item, unlike a hidden button, is listed in the menu bar and reachable through accessibility.
+        // The drawer's items appear only when there is a drawer to open: hasPlugins is always false in
+        // release (ReleaseBuilds.md), and in debug every plugin is registered by now.
         let debugMenuItem = NSMenuItem()
         let debugMenu = NSMenu(title: "Debug")
-        let toggle = debugMenu.addItem(
-            withTitle: "Toggle Debug Drawer",
-            action: #selector(toggleDebugDrawer),
-            keyEquivalent: "d"
-        )
-        toggle.keyEquivalentModifierMask = .control
-        toggle.target = self
-        let notice = debugMenu.addItem(
-            withTitle: "Post Sample Notice",
-            action: #selector(postSampleNotice),
-            keyEquivalent: ""
-        )
-        notice.target = self
+        if DebugDrawer.shared.hasPlugins {
+            let toggle = debugMenu.addItem(
+                withTitle: "Toggle Debug Drawer",
+                action: #selector(toggleDebugDrawer),
+                keyEquivalent: "d"
+            )
+            toggle.keyEquivalentModifierMask = .control
+            toggle.target = self
+            let notice = debugMenu.addItem(
+                withTitle: "Post Sample Notice",
+                action: #selector(postSampleNotice),
+                keyEquivalent: ""
+            )
+            notice.target = self
+        }
         debugMenu.addItem(withTitle: "Show AppKit Window", action: #selector(showAppKitWindow), keyEquivalent: "").target = self
         debugMenu.addItem(withTitle: "New Window", action: #selector(ExampleWindows.newWindow), keyEquivalent: "n").target = windows
         debugMenu.addItem(withTitle: "Remote Viewer", action: #selector(ExampleRemoteWindow.show), keyEquivalent: "").target = remoteWindow

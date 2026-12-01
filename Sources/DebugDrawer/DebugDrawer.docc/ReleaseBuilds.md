@@ -45,6 +45,57 @@ DebugDrawer.shared.reportUploader = TeamReportUploader(endpoint: reportsEndpoint
 A release build can't open the drawer by accident: the stand-in has nothing to open, and the
 code that draws the drawer, swizzles or intercepts isn't compiled into it.
 
+### Hiding the app's own drawer triggers
+
+UI the app draws only to open the drawer, such as an "Open Debug Drawer" button or a Debug menu
+with Control-D, still shows in release, where it does nothing. Hide it with
+``DebugDrawer/DebugDrawer/hasPlugins``, which is always false in release and true in debug once a
+plugin is registered. Turn it into an optional action and draw the trigger only when there is one:
+
+```swift
+struct InventoryApp: App {
+    @ObservedObject private var drawer = DebugDrawer.shared
+
+    /// Opens the drawer; nil when there is no drawer to open, as in every release build.
+    private var openDrawer: (() -> Void)? {
+        drawer.hasPlugins ? { DebugDrawer.shared.toggle() } : nil
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            InventoryRootView(openDrawer: openDrawer)
+                .debugDrawer()
+        }
+        .commands {
+            if let openDrawer {
+                CommandMenu("Debug") {
+                    Button("Toggle Debug Drawer", action: openDrawer)
+                        .keyboardShortcut("d", modifiers: .control)
+                }
+            }
+        }
+    }
+}
+
+struct InventoryRootView: View {
+    let openDrawer: (() -> Void)?
+
+    var body: some View {
+        NavigationStack {
+            Text("Inventory")
+                .toolbar {
+                    if let openDrawer {
+                        Button("Open Debug Drawer", systemImage: "ladybug", action: openDrawer)
+                    }
+                }
+        }
+    }
+}
+```
+
+The app observes the shared drawer, so in debug the button and menu appear as soon as a plugin
+registers, and none of it needs `#if DEBUG`.
+
 ### Writing a plugin that compiles in release
 
 Every public API compiles in both configurations, so a plugin needs no `#if DEBUG` of its own; its
