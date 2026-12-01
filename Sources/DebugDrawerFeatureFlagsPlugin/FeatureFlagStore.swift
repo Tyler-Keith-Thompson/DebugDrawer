@@ -13,6 +13,8 @@
         /// The drawers the plugin is installed in; the stored overrides are applied to the
         /// provider while there is one.
         private var installations: Set<ObjectIdentifier> = []
+        /// Iterates the provider's ``FeatureFlagProvider/changes`` while the plugin is installed.
+        private var changeObservation: Task<Void, Never>?
 
         /// A store over `provider` and `storage`. Nothing is applied to `provider` until
         /// ``install(in:)``.
@@ -29,13 +31,23 @@
             for (key, value) in storage.overrides().sorted(by: { $0.key < $1.key }) {
                 provider.setOverride(value, forKey: key)
             }
+            // The task runs on the main actor, as this store does; it holds the store weakly, and
+            // uninstall cancels it, which ends the provider's stream.
+            let changes = provider.changes
+            changeObservation = Task { [weak self] in
+                for await _ in changes {
+                    self?.refresh()
+                }
+            }
         }
 
-        /// Uncounts `drawer`; once no drawer holds the plugin, clears every stored override from
-        /// the provider, so the app reads the live values again. The overrides stay in storage
-        /// for the next install.
+        /// Uncounts `drawer`; once no drawer holds the plugin, stops reading the provider's
+        /// changes and clears every stored override from the provider, so the app reads the live
+        /// values again. The overrides stay in storage for the next install.
         func uninstall(from drawer: ObjectIdentifier) {
             guard installations.remove(drawer) != nil, installations.isEmpty else { return }
+            changeObservation?.cancel()
+            changeObservation = nil
             for key in storage.overrides().keys.sorted() {
                 provider.clearOverride(forKey: key)
             }

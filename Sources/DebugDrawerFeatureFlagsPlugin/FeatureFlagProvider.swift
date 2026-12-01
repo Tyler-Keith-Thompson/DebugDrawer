@@ -29,4 +29,22 @@ public protocol FeatureFlagProvider {
     /// Makes the app read the live value for `key` again. Clearing a key with no override does
     /// nothing.
     func clearOverride(forKey key: String)
+
+    /// Yields each time the flags or their values change without the drawer asking: a fetch
+    /// landed, or something else in the app changed what a flag reads. The drawer then reads the
+    /// adapter again, so an open drawer shows the new values.
+    ///
+    /// The plugin reads it once when the first drawer installs the plugin, and stops iterating
+    /// once the last drawer removes it, which ends the stream's iteration (its `onTermination`
+    /// runs). Return a new stream from each read. The default finishes at once, and the drawer
+    /// then reads the adapter only when it shows the plugin, after its own overrides and on
+    /// Refresh.
+    var changes: AsyncStream<Void> { get }
+}
+
+extension FeatureFlagProvider {
+    /// A stream that finishes at once: no changes reported.
+    public var changes: AsyncStream<Void> {
+        AsyncStream { $0.finish() }
+    }
 }

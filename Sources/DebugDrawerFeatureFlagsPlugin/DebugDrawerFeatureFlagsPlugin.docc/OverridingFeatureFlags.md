@@ -65,6 +65,52 @@ switch. A Boolean flag has a switch; a number or string flag has a field. An ove
 button that clears its override, and Reset All clears every override. The drawer reads the
 adapter again each time it shows the plugin and when Refresh is pressed.
 
+### Reporting changes
+
+When flag values change while the drawer is open (a fetch lands, or another part of the app
+changes what a flag reads), the adapter's `changes` stream tells the drawer to read it again, so
+the rows and their details update in place. Yield to it on each change:
+
+```swift
+final class FetchedFlags: FeatureFlagProvider {
+    private var live: [String: FeatureFlagValue] = [:]
+    private var overrides: [String: FeatureFlagValue] = [:]
+    private var changeContinuation: AsyncStream<Void>.Continuation?
+
+    var changes: AsyncStream<Void> {
+        let (stream, continuation) = AsyncStream<Void>.makeStream()
+        changeContinuation = continuation
+        return stream
+    }
+
+    /// Called when the flag service's fetch lands.
+    func fetchCompleted(_ values: [String: FeatureFlagValue]) {
+        live = values
+        changeContinuation?.yield()
+    }
+
+    func flags() -> [FeatureFlag] {
+        live.sorted { $0.key < $1.key }.map { FeatureFlag(key: $0.key, liveValue: $0.value) }
+    }
+
+    func currentValue(forKey key: String) -> FeatureFlagValue? {
+        overrides[key] ?? live[key]
+    }
+
+    func setOverride(_ value: FeatureFlagValue, forKey key: String) {
+        overrides[key] = value
+    }
+
+    func clearOverride(forKey key: String) {
+        overrides[key] = nil
+    }
+}
+```
+
+The plugin reads `changes` once when it is installed and stops iterating when it is uninstalled,
+which ends that stream for good, so return a new stream from each read, as `FetchedFlags` does.
+An adapter that leaves `changes` out reports none: the drawer reads it only at the times above.
+
 ### Release builds
 
 `FeatureFlagProvider`, `FeatureFlag`, `FeatureFlagValue` and the storage types exist in every

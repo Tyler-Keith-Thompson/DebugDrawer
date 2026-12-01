@@ -12,6 +12,12 @@
         var flagList: [FeatureFlag]
         var applied: [String: FeatureFlagValue] = [:]
         var calls: [Call] = []
+        /// What ``changes`` returns; the default implementation's stream unless a test sets one.
+        var changeStream: AsyncStream<Void>?
+
+        var changes: AsyncStream<Void> {
+            changeStream ?? AsyncStream { $0.finish() }
+        }
 
         init(_ flags: [FeatureFlag] = []) {
             flagList = flags
