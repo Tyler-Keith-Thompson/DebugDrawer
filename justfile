@@ -180,42 +180,51 @@ spm-visionos: (spm-platform "visionOS")
 # that modules.py writes into .swiftpm/ holding just that test target, so xcodebuild builds only
 # what it tests, never the modules not ported there; DebugDrawer-Package would build them all,
 # with or without -only-testing.
+# An empty destination means the simulator called `device`, made first when none has that name
+# (scripts/named_simulator.py); a destination given goes to xcodebuild unchanged.
 [doc('Run the test targets ported to a platform through SwiftPM in its simulator, e.g. just spm-platform-test visionOS "platform=visionOS Simulator,name=Apple Vision Pro"')]
-spm-platform-test platform destination:
+spm-platform-test platform destination device="":
     #!/usr/bin/env bash
     set -euo pipefail
+    destination='{{destination}}'
+    if [ -z "$destination" ]; then
+        destination="platform={{platform}} Simulator,id=$(python3 {{PROJECT_ROOT}}/scripts/named_simulator.py udid {{platform}} '{{device}}')"
+    fi
     derived={{PROJECT_ROOT}}/.build/xcode-{{lowercase(platform)}}
     settings=$(python3 {{PROJECT_ROOT}}/scripts/xcode_cache.py "$derived" --tests)
     cache=(); while IFS= read -r setting; do cache+=("$setting"); done <<< "$settings"
     for scheme in $(python3 {{PROJECT_ROOT}}/scripts/modules.py platform-test-schemes {{platform}}); do
         skipped=$(python3 {{PROJECT_ROOT}}/scripts/test_skips.py xcodebuild "$scheme")
-        xcodebuild test -quiet -scheme "$scheme" -destination '{{destination}}' \
+        xcodebuild test -quiet -scheme "$scheme" -destination "$destination" \
             -derivedDataPath "$derived" "${cache[@]}" $skipped
     done
 
-# The simulator `just spm-visionos-test` runs the visionOS tests in.
-VISIONOS_DESTINATION := env("VISIONOS_DESTINATION", "platform=visionOS Simulator,name=" + VISIONOS_DEVICE)
+# The simulator `just spm-visionos-test` runs the visionOS tests in: VISIONOS_DEVICE's, made when missing,
+# unless VISIONOS_DESTINATION names one.
+VISIONOS_DESTINATION := env("VISIONOS_DESTINATION", "")
 
 [doc("Run the visionOS test targets (core's) through SwiftPM in the visionOS simulator")]
-spm-visionos-test: (spm-platform-test "visionOS" VISIONOS_DESTINATION)
+spm-visionos-test: (spm-platform-test "visionOS" VISIONOS_DESTINATION VISIONOS_DEVICE)
 
 [doc('Build the tvOS modules through SwiftPM for the tvOS simulator')]
 spm-tvos: (spm-platform "tvOS")
 
-# The simulator `just spm-tvos-test` runs the tvOS tests in.
-TVOS_DESTINATION := env("TVOS_DESTINATION", "platform=tvOS Simulator,name=" + TVOS_DEVICE)
+# The simulator `just spm-tvos-test` runs the tvOS tests in: TVOS_DEVICE's, made when missing,
+# unless TVOS_DESTINATION names one.
+TVOS_DESTINATION := env("TVOS_DESTINATION", "")
 
 [doc("Run the tvOS test targets (core's) through SwiftPM in the tvOS simulator")]
-spm-tvos-test: (spm-platform-test "tvOS" TVOS_DESTINATION)
+spm-tvos-test: (spm-platform-test "tvOS" TVOS_DESTINATION TVOS_DEVICE)
 
 [doc('Build the watchOS modules through SwiftPM for the watchOS simulator')]
 spm-watchos: (spm-platform "watchOS")
 
-# The simulator `just spm-watchos-test` runs the watchOS tests in.
-WATCHOS_DESTINATION := env("WATCHOS_DESTINATION", "platform=watchOS Simulator,name=" + WATCHOS_DEVICE)
+# The simulator `just spm-watchos-test` runs the watchOS tests in: WATCHOS_DEVICE's, made when missing,
+# unless WATCHOS_DESTINATION names one.
+WATCHOS_DESTINATION := env("WATCHOS_DESTINATION", "")
 
 [doc("Run the watchOS test targets (core's) through SwiftPM in the watchOS simulator")]
-spm-watchos-test: (spm-platform-test "watchOS" WATCHOS_DESTINATION)
+spm-watchos-test: (spm-platform-test "watchOS" WATCHOS_DESTINATION WATCHOS_DEVICE)
 
 # Package.swift's `.iOS` covers Mac Catalyst, so it is a destination rather than a platform.
 [doc('Build the Mac Catalyst modules (CATALYST_MODULES in scripts/modules.py) through SwiftPM')]
@@ -345,7 +354,7 @@ release-check:
     python3 {{PROJECT_ROOT}}/scripts/release_api.py check --swift "{{SWIFT}}"
 
 # The simulators `just run sidecar`, `just run visionOS`, `just run tvOS` and `just run watchOS`
-# boot, by name.
+# boot, by name, made when none has the name (scripts/named_simulator.py).
 IOS_DEVICE := env("IOS_DEVICE", "iPhone 18 Pro")
 VISIONOS_DEVICE := env("VISIONOS_DEVICE", "Apple Vision Pro")
 TVOS_DEVICE := env("TVOS_DEVICE", "Apple TV 4K (4th generation)")
@@ -355,12 +364,14 @@ WATCHOS_DEVICE := env("WATCHOS_DEVICE", "Apple Watch Series 12 (46mm)")
 run target="macOS" *args="":
     #!/usr/bin/env bash
     set -euo pipefail
-    # Builds an example app for a simulator, installs it from a writable copy (the simulator can't
-    # copy Bazel's read-only bundle) and launches it, with the arguments after the first four.
-    # Extra arguments go to the app; -OpenDebugDrawer opens the drawer at launch.
+    # Builds an example app for a platform's simulator, installs it from a writable copy (the
+    # simulator can't copy Bazel's read-only bundle) and launches it, with the arguments after the
+    # first five. Extra arguments go to the app; -OpenDebugDrawer opens the drawer at launch.
     run_in_simulator() {
-        local target="$1" device="$2" bundle_id="$3" run_dir="$4"
-        shift 4
+        local target="$1" platform="$2" name="$3" bundle_id="$4" run_dir="$5"
+        shift 5
+        local device
+        device=$(python3 {{PROJECT_ROOT}}/scripts/named_simulator.py udid "$platform" "$name")
         rm -rf "$run_dir"
         mkdir -p "$run_dir"
         {{BAZEL}} build "//Example:$target"
@@ -435,11 +446,11 @@ run target="macOS" *args="":
                     # Two of the group's apps, each serving its own directory of the group's store
                     # (apps/<bundle ID>/), so the sidecar lists both: the production host and the
                     # iOS example's debug build.
-                    run_in_simulator ExampleApp_Receiver_iOS "{{IOS_DEVICE}}" com.debugdrawer.example.receiver \
+                    run_in_simulator ExampleApp_Receiver_iOS iOS "{{IOS_DEVICE}}" com.debugdrawer.example.receiver \
                         /tmp/debugdrawer-example-receiver-ios
-                    run_in_simulator ExampleApp_iOS "{{IOS_DEVICE}}" com.debugdrawer.example.ios \
+                    run_in_simulator ExampleApp_iOS iOS "{{IOS_DEVICE}}" com.debugdrawer.example.ios \
                         /tmp/debugdrawer-example-ios
-                    run_in_simulator ExampleApp_Sidecar_iOS "{{IOS_DEVICE}}" com.debugdrawer.example.sidecar \
+                    run_in_simulator ExampleApp_Sidecar_iOS iOS "{{IOS_DEVICE}}" com.debugdrawer.example.sidecar \
                         /tmp/debugdrawer-example-sidecar-ios
                     ;;
                 macOS|macos)
@@ -472,15 +483,15 @@ run target="macOS" *args="":
             python3 {{PROJECT_ROOT}}/scripts/catalyst_example.py launch {{args}}
             ;;
         visionOS|visionos)
-            run_in_simulator ExampleApp_visionOS "{{VISIONOS_DEVICE}}" com.debugdrawer.example.visionos \
+            run_in_simulator ExampleApp_visionOS visionOS "{{VISIONOS_DEVICE}}" com.debugdrawer.example.visionos \
                 /tmp/debugdrawer-example-visionos {{args}}
             ;;
         tvOS|tvos)
-            run_in_simulator ExampleApp_tvOS "{{TVOS_DEVICE}}" com.debugdrawer.example.tvos \
+            run_in_simulator ExampleApp_tvOS tvOS "{{TVOS_DEVICE}}" com.debugdrawer.example.tvos \
                 /tmp/debugdrawer-example-tvos {{args}}
             ;;
         watchOS|watchos)
-            run_in_simulator ExampleApp_watchOS "{{WATCHOS_DEVICE}}" com.debugdrawer.example.watchos \
+            run_in_simulator ExampleApp_watchOS watchOS "{{WATCHOS_DEVICE}}" com.debugdrawer.example.watchos \
                 /tmp/debugdrawer-example-watchos {{args}}
             ;;
         *)

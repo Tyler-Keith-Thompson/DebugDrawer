@@ -82,3 +82,12 @@ python_test(
     src = "modules_test.py",
     data = ["modules.py"],
 )
+
+# The simulator the SwiftPM platform recipes and `just run` use by name, made when it is missing
+# (scripts/named_simulator.py).
+python_test(
+    name = "named_simulator_test",
+    size = "small",
+    src = "named_simulator_test.py",
+    data = ["named_simulator.py"],
+)
