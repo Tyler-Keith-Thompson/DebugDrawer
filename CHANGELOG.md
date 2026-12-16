@@ -8,6 +8,33 @@ the entry becomes the GitHub release's notes.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-16
+
+### Added
+
+- DD-305: `FeatureFlagProvider.changes`, an `AsyncStream<Void>` an adapter yields to whenever its values change on their own. While the drawer has the plugin installed, it redraws the Feature Flags rows and detail lines on each element, with no Refresh or reopen. The default finishes at once, so existing providers compile unchanged. Return a new stream from each read. `OverridingFeatureFlags.md` has a "Reporting changes" section.
+- DD-296: a sidecar can prepare a session and commands before the app launches, and the app applies them as it starts. A stopped app stays listed as "Not running, last seen …" (`DebugDrawerSidecarApp.isRunning`). `DebugDrawerSidecarConnection.prepare(_:)` makes a plugin from the sidecar's cache of what it read before, and throws `NeverRead` for a capability never read or one that shows collected data. `openSession` waits for launch (`isWaitingForLaunch`). `BuildingASidecarApp.md` covers it under "Before the app launches".
+
+### Changed
+
+- DD-297: Swift 6.4 is the minimum.
+
+### Changed (breaking)
+
+- DD-296: in `DebugDrawerReceiver`, `AppGroupStoreLayout.trimCommands()` is now `trimCommands(keepingNewestFor:)`, `AppPresence`'s initializer takes `isRunning`, and `PresenceAnnouncement.withdraw()` is gone: stopping marks the presence not running instead of removing it. In `DebugDrawerSidecarKit`, `DebugDrawerSidecarApp`'s initializer gains `isRunning: Bool = true`.
+
+### Fixed
+
+- DD-302: the Feature Flags plugin builds for tvOS 17. Its toggles use the switch style only where tvOS has it (18 and later).
+- DD-301: with the Network plugin installed, a redirect the app's delegate follows now reaches its target. Before this, the task could end with the 302 and cancel the redirected request.
+- DD-96: the iOS continued processing task of a debug session reports progress every second while it runs, so the system no longer expires it as stalled while the sidecar is idle.
+
+### Documentation
+
+- DD-304: `ReleaseBuilds.md` shows how to hide UI an app draws only to open the drawer (a button, a Debug menu) in release builds, through `DebugDrawer.shared.hasPlugins`.
+- DD-299: `InstallingInSwiftUI.md` shows attaching the drawer when another framework makes the window.
+- DD-83: the README's plugin list says what Crash Reports and Notifications show today.
+
 ## [0.1.5] - 2026-11-26
 
 ### Added
