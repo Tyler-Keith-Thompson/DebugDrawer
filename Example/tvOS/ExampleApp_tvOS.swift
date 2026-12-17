@@ -88,7 +88,9 @@ struct ExampleCachePlugin: DebugDrawerPlugin {
         let usage = "\(URLCache.shared.currentDiskUsage / 1024) KB"
         DebugDrawerKeyValueRow("Disk usage", value: usage)
         DebugDrawerCopyButton("Copy Usage") { usage }
-        Button("Clear URL cache") { URLCache.shared.removeAllCachedResponses() }
+        DebugDrawerConfirmationButton("Clear URL Cache", question: "Delete every cached response? They download again when next requested.") {
+            URLCache.shared.removeAllCachedResponses()
+        }
     }
 }
 

@@ -74,6 +74,7 @@ holds the types the core uses from it: `DebugDrawerPluginModel`, the sessions
 - ``DebugDrawerStackFrameRow``
 - ``DebugDrawerTypeBadgeRow``
 - ``DebugDrawerActionRow``
+- ``DebugDrawerConfirmationButton``
 - ``DebugDrawerIssueGlyph``
 - ``DebugDrawerIssueCount``
 - ``DebugDrawerUnreadDot``

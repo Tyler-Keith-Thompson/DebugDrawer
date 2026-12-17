@@ -48,6 +48,7 @@ unchanged there.
 | `DebugDrawerStackFrameRow` | A stack frame with an own-code or system badge |
 | `DebugDrawerTypeBadgeRow` | A binary with a letter badge for its kind, its path and version |
 | `DebugDrawerActionRow` | A plugin's push buttons, a destructive one at the trailing edge |
+| `DebugDrawerConfirmationButton` | A destructive button that asks before it runs |
 | `DebugDrawerIssueGlyph`, `DebugDrawerIssueCount` | A severity glyph, alone or with a count |
 | `DebugDrawerUnreadDot` | The dot beside what hasn't been opened |
 | `DebugDrawerCodeText`, `DebugDrawerCodeBlock` | A monospaced token cut in the middle, and a well of code or JSON |
@@ -79,11 +80,41 @@ header row, and it shows while the plugin is closed too (<doc:WritingPlugins>).
 - ``DebugDrawerActionRow``: a plugin's push buttons, everyday actions at the leading edge and a
   destructive one apart at the trailing edge. End a plugin's body with one, or put one in a row's
   details for actions on that row.
+- ``DebugDrawerConfirmationButton``: a destructive button that asks first. See "Asking before a
+  destructive action" below.
 - ``DebugDrawerCopyButton``: a button that copies the text its closure returns when pressed.
 - ``DebugDrawerButtonStyle``, applied with `debugDrawerButtonStyle(_:)`: `primary` for the action
   a row exists for, `secondary` (an action row's default) for the rest, `destructive` for one that
   deletes or resets, `borderless` for an action inside a row, and `plain` for a row that is itself
   the button.
+
+### Asking before a destructive action
+
+An action that deletes or resets something the app can't get back should ask first. Use
+``DebugDrawerConfirmationButton`` in the action row's trailing slot. When pressed, it shows its
+question where the button was, with Cancel and a second button carrying the same title. The
+action runs only when that second button is pressed. Cancel puts the button back and runs nothing.
+
+```swift
+struct ImageCacheView: View {
+    let clearCache: () -> Void
+
+    var body: some View {
+        DebugDrawerActionRow {
+            Button("Refresh") {}
+        } trailing: {
+            DebugDrawerConfirmationButton("Clear Cache", question: "Delete every cached image? They download again when next shown.") {
+                clearCache()
+            }
+        }
+    }
+}
+```
+
+Name what will be lost in the question, with a count if the plugin knows one. The question is
+drawn in the plugin's own view, so it shows on every platform the drawer runs on. Escape on the
+Mac cancels it. On tvOS, focus moves to Cancel and the remote's Menu button cancels. On watchOS,
+the two buttons stack.
 
 ### Values and glyphs
 

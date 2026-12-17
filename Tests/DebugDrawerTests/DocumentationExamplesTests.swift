@@ -96,6 +96,21 @@
         }
     }
 
+    // BuildingPluginViews.md
+    struct ImageCacheView: View {
+        let clearCache: () -> Void
+
+        var body: some View {
+            DebugDrawerActionRow {
+                Button("Refresh") {}
+            } trailing: {
+                DebugDrawerConfirmationButton("Clear Cache", question: "Delete every cached image? They download again when next shown.") {
+                    clearCache()
+                }
+            }
+        }
+    }
+
     /// An event the WritingPlugins.md example captures.
     struct AnalyticsEvent: Sendable {
         let name: String
@@ -393,6 +408,20 @@
 
                 #expect(expectedTexts.isSubset(of: Set(actual)))
                 #expect(!actual.contains(secret))
+            }
+
+            @Test("Building a plugin's view: Clear Cache is a button that asks first, so pressing it clears nothing")
+            func confirmationButton() throws {
+                var clears = 0
+                let expectedHint = "Asks before it runs"
+                let sut = ImageCacheView { clears += 1 }
+
+                let button = try sut.inspect().find(button: "Clear Cache")
+                let actualHint = try button.accessibilityHint().string()
+                try button.tap()
+
+                #expect(actualHint == expectedHint)
+                #expect(clears == 0)
             }
         }
     #endif

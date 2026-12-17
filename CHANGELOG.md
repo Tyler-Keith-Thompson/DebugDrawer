@@ -8,6 +8,10 @@ the entry becomes the GitHub release's notes.
 
 ## [Unreleased]
 
+### Added
+
+- DD-309: `DebugDrawerConfirmationButton`, a destructive button that asks before it runs. Pressed, it shows its question where it was, with Cancel and a button of the same title that runs the action. Escape on the Mac and Menu on tvOS cancel, and on watchOS the buttons stack. `BuildingPluginViews.md` has an "Asking before a destructive action" section.
+
 ## [0.1.6] - 2026-12-16
 
 ### Added
