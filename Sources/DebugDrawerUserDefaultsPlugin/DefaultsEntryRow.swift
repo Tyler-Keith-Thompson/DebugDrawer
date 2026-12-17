@@ -15,7 +15,6 @@
         /// Saves the key's whole value.
         let onSet: (PropertyListValue) -> Void
         let onDelete: () -> Void
-        @State private var isConfirmingDelete = false
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
@@ -47,22 +46,19 @@
                         } trailing: {
                             // Deleting from another domain would change nothing the suite reads.
                             if entry.domain == .persistent {
-                                if isConfirmingDelete {
-                                    deleteConfirmation
-                                } else {
-                                    // "Key", so it reads apart from a nested value's Delete Item.
-                                    Button("Delete Key", role: .destructive) { isConfirmingDelete = true }
-                                        .debugDrawerButtonStyle(.destructive)
-                                        .accessibilityLabel("Delete Key \(entry.key)")
-                                }
+                                // "Key", so it reads apart from a nested value's Delete Item.
+                                // Deselecting the row removes the button, and its question with it.
+                                DebugDrawerConfirmationButton(
+                                    "Delete Key",
+                                    question: "Delete \(entry.key)? This can't be undone.",
+                                    accessibilityLabel: "Delete Key \(entry.key)",
+                                    action: onDelete
+                                )
                             }
                         }
                     }
                     .padding(.bottom, 4)
                 }
-            }
-            .onChange(of: isSelected) {
-                if !isSelected { isConfirmingDelete = false }
             }
         }
 
@@ -101,24 +97,6 @@
             DebugDrawerCodeBlock {
                 RedactedText(entry.value.copiedText, redacted: entry.copiedValue(redaction: redaction))
             }
-        }
-
-        private var deleteConfirmation: some View {
-            HStack {
-                Text("Sure?")
-                    .debugDrawerFont(.body)
-                    .debugDrawerForegroundStyle(.error)
-                Button("Cancel") { isConfirmingDelete = false }
-                    .debugDrawerButtonStyle(.secondary)
-                Button("Delete Key", role: .destructive) {
-                    isConfirmingDelete = false
-                    onDelete()
-                }
-                .debugDrawerButtonStyle(.destructive)
-                .accessibilityLabel("Delete Key \(entry.key)")
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Delete Key \(entry.key)?")
         }
     }
 

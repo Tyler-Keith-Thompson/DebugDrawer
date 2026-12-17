@@ -11,6 +11,11 @@ the entry becomes the GitHub release's notes.
 ### Added
 
 - DD-309: `DebugDrawerConfirmationButton`, a destructive button that asks before it runs. Pressed, it shows its question where it was, with Cancel and a button of the same title that runs the action. Escape on the Mac and Menu on tvOS cancel, and on watchOS the buttons stack. `BuildingPluginViews.md` has an "Asking before a destructive action" section.
+- DD-311: `DebugDrawerConfirmationButton(_:question:accessibilityLabel:action:)` takes what VoiceOver reads when the title alone doesn't name what the action acts on.
+
+### Changed
+
+- DD-311: Cookies' Delete All, Keychain's Delete and UserDefaults' Delete Key ask through `DebugDrawerConfirmationButton`: the question takes the button's place, with Cancel and the button's title to confirm, and Escape (Mac) or Menu (tvOS) cancels.
 
 ## [0.1.6] - 2026-12-16
 

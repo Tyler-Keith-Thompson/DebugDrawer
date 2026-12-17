@@ -11,7 +11,6 @@
         let redaction: DebugDrawerRedaction
         var onEdit: (() -> Void)?
         let onDelete: () -> Void
-        @State private var isConfirmingDelete = false
         @State private var isShowingOther = false
 
         private var item: KeychainItem {
@@ -38,13 +37,12 @@
                 DebugDrawerActionRow {
                     actions
                 } trailing: {
-                    if isConfirmingDelete {
-                        confirmation
-                    } else {
-                        Button("Delete", role: .destructive) { isConfirmingDelete = true }
-                            .debugDrawerButtonStyle(.destructive)
-                            .accessibilityLabel("Delete \(item.title)")
-                    }
+                    DebugDrawerConfirmationButton(
+                        "Delete",
+                        question: "Delete \(item.title)? This can't be undone.",
+                        accessibilityLabel: "Delete \(item.title)",
+                        action: onDelete
+                    )
                 }
             }
             .padding(.bottom, 4)
@@ -108,24 +106,6 @@
             } else {
                 DebugDrawerCopyButton("Copy Attributes") { item.attributesText }
             }
-        }
-
-        private var confirmation: some View {
-            HStack {
-                Text("Sure?")
-                    .debugDrawerFont(.body)
-                    .debugDrawerForegroundStyle(.error)
-                Button("Cancel") { isConfirmingDelete = false }
-                    .debugDrawerButtonStyle(.secondary)
-                Button("Delete", role: .destructive) {
-                    isConfirmingDelete = false
-                    onDelete()
-                }
-                .debugDrawerButtonStyle(.destructive)
-                .accessibilityLabel("Delete \(item.title)")
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Delete \(item.title)?")
         }
     }
 

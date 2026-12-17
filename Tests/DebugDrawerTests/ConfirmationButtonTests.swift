@@ -72,6 +72,20 @@
             }
         #endif
 
+        @Test("An accessibility label names what the action acts on, on the button and both of the step's buttons")
+        func customLabel() throws {
+            let expectedButton = "Delete Key apiBaseURL"
+            let expectedStep = ["Cancel Delete Key apiBaseURL", "Delete Key apiBaseURL"]
+            let sut = DebugDrawerConfirmationButton("Delete Key", question: "Delete apiBaseURL?", accessibilityLabel: expectedButton) {}
+            let step = DrawerConfirmationStep(title: "Delete Key", question: "Delete apiBaseURL?", accessibilityLabel: expectedButton) {} confirm: {}
+
+            let actualButton = try sut.inspect().find(ViewType.Button.self).accessibilityLabel().string()
+            let actualStep = try step.inspect().findAll(ViewType.Button.self).map { try $0.accessibilityLabel().string() }
+
+            #expect(actualButton == expectedButton)
+            #expect(actualStep == expectedStep)
+        }
+
         @Test("Before it is pressed the button is labelled with its title and says it asks first")
         func buttonLabel() throws {
             let expectedLabel = "Reset"

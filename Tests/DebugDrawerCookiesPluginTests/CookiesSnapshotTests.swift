@@ -3,6 +3,7 @@
     import SnapshotTesting
     import SwiftUI
     import Testing
+    @testable import DebugDrawer
     @testable import DebugDrawerCookiesPlugin
 
     // ImageRenderer draws the view without a window, at a fixed scale, in the color scheme the
@@ -71,11 +72,23 @@
         }
 
         @Test(
-            "Delete All asks in place under the buttons how many of the cookies it will delete, with Delete and Cancel",
+            "Delete All asks in place of the button how many of the cookies it will delete, with Cancel and Delete All",
             arguments: [ColorScheme.light, .dark]
         )
         func deleteAllConfirmation(colorScheme: ColorScheme) throws {
-            let sut = CookiesToolbar(count: CookieCount(shown: 3, total: 12), refresh: {}, deleteAll: {}, copy: {}, isConfirming: true)
+            // The question is core's DebugDrawerConfirmationButton's own state, which a snapshot
+            // can't set, so the toolbar's row is drawn with core's step in its trailing slot.
+            let count = CookieCount(shown: 3, total: 12)
+            let sut = DebugDrawerActionRow {
+                Button("Refresh") {}
+                Button("Copy") {}
+            } trailing: {
+                DrawerConfirmationStep(
+                    title: "Delete All",
+                    question: "\(count.deleteQuestion) \(count.deleteExplanation)",
+                    accessibilityLabel: "Delete the cookies shown"
+                ) {} confirm: {}
+            }
             let renderer = ImageRenderer(content: sut
                 .frame(width: 316, alignment: .leading)
                 .padding()

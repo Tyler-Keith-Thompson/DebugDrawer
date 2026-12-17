@@ -1,6 +1,6 @@
 // ViewInspector is linked on Apple platforms only, and the views are tested on the Mac.
 #if os(macOS)
-    import DebugDrawer
+    @testable import DebugDrawer
     @testable import DebugDrawerCookiesPlugin
     import Foundation
     import SwiftUI
@@ -98,42 +98,37 @@
             #expect(try delete.accessibilityLabel().string() == expectedDelete)
         }
 
-        @Test("Delete All asks in place first, and deletes only once Delete is pressed")
+        @Test("Delete All asks in place first, and deletes only once Delete All is confirmed")
         func deleteAllAsksFirst() async throws {
             var deletes = 0
-            let sut = CookiesToolbar(count: CookieCount(shown: 2, total: 5), refresh: {}, deleteAll: { deletes += 1 }, copy: {})
-            var askedBefore = true
+            let toolbar = CookiesToolbar(count: CookieCount(shown: 2, total: 5), refresh: {}, deleteAll: { deletes += 1 }, copy: {})
+            let sut = try toolbar.inspect().find(DebugDrawerConfirmationButton.self).actualView()
+            let expectedQuestion = "Delete the 2 cookies the filter shows? Each is deleted from the store it is in. The 3 the filter hides stay."
             var question = ""
             var deletesWhileAsking = -1
-            var askedAfter = true
 
             try await ViewHosting.host(sut) {
                 try await sut.inspection.inspect { view in
-                    askedBefore = (try? view.find(CookiesDeleteConfirmation.self)) != nil
                     try view.find(button: "Delete All").tap()
                 }
                 try await sut.inspection.inspect { view in
-                    question = try view.find(text: "Delete the 2 cookies the filter shows?").string()
+                    question = try view.find(ViewType.Text.self).string()
                     deletesWhileAsking = deletes
                     try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == "Delete the cookies shown" }).tap()
                 }
-                try await sut.inspection.inspect { view in
-                    askedAfter = (try? view.find(CookiesDeleteConfirmation.self)) != nil
-                }
             }
 
-            #expect(!askedBefore)
-            #expect(question == "Delete the 2 cookies the filter shows?")
+            #expect(question == expectedQuestion)
             #expect(deletesWhileAsking == 0)
             #expect(deletes == 1)
-            #expect(!askedAfter)
         }
 
         @Test("Cancel closes Delete All's question and deletes nothing")
         func deleteAllCancel() async throws {
             var deletes = 0
-            let sut = CookiesToolbar(count: CookieCount(shown: 3, total: 3), refresh: {}, deleteAll: { deletes += 1 }, copy: {})
-            var askedAfter = true
+            let toolbar = CookiesToolbar(count: CookieCount(shown: 3, total: 3), refresh: {}, deleteAll: { deletes += 1 }, copy: {})
+            let sut = try toolbar.inspect().find(DebugDrawerConfirmationButton.self).actualView()
+            var titles: [String] = []
 
             try await ViewHosting.host(sut) {
                 try await sut.inspection.inspect { view in
@@ -143,11 +138,11 @@
                     try view.find(button: "Cancel").tap()
                 }
                 try await sut.inspection.inspect { view in
-                    askedAfter = (try? view.find(CookiesDeleteConfirmation.self)) != nil
+                    titles = try view.findAll(ViewType.Text.self).map { try $0.string() }
                 }
             }
 
-            #expect(!askedAfter)
+            #expect(titles == ["Delete All"])
             #expect(deletes == 0)
         }
 

@@ -4,6 +4,7 @@
     import SwiftUI
     import Testing
     import UIKit
+    @testable import DebugDrawer
     @testable import DebugDrawerCookiesPlugin
 
     @MainActor
@@ -42,9 +43,21 @@
             assertSnapshot(of: actual, as: .image(perceptualPrecision: 0.98), named: "accessibility3")
         }
 
-        @Test("In an iPad's drawer, Delete All's question keeps Delete and Cancel whole at a large accessibility text size")
+        @Test("In an iPad's drawer, Delete All's question keeps Cancel and Delete All whole at a large accessibility text size")
         func deleteAllConfirmation() {
-            let sut = CookiesToolbar(count: CookieCount(shown: 3, total: 12), refresh: {}, deleteAll: {}, copy: {}, isConfirming: true)
+            // The question is core's DebugDrawerConfirmationButton's own state, which a snapshot
+            // can't set, so the toolbar's row is drawn with core's step in its trailing slot.
+            let count = CookieCount(shown: 3, total: 12)
+            let sut = DebugDrawerActionRow {
+                Button("Refresh") {}
+                Button("Copy") {}
+            } trailing: {
+                DrawerConfirmationStep(
+                    title: "Delete All",
+                    question: "\(count.deleteQuestion) \(count.deleteExplanation)",
+                    accessibilityLabel: "Delete the cookies shown"
+                ) {} confirm: {}
+            }
                 .frame(width: 316, alignment: .leading)
                 // No height proposed, as the drawer's scroll view proposes none.
                 .fixedSize(horizontal: false, vertical: true)

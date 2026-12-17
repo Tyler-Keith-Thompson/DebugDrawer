@@ -111,10 +111,12 @@ struct ImageCacheView: View {
 }
 ```
 
-Name what will be lost in the question, with a count if the plugin knows one. The question is
-drawn in the plugin's own view, so it shows on every platform the drawer runs on. Escape on the
-Mac cancels it. On tvOS, focus moves to Cancel and the remote's Menu button cancels. On watchOS,
-the two buttons stack.
+Name what will be lost in the question, with a count if the plugin knows one. When the title
+alone doesn't say what the action acts on ("Delete" in an item's details), pass
+`accessibilityLabel:` ("Delete API token") for VoiceOver. The question is drawn in the plugin's
+own view, so it shows on every platform the drawer runs on. Escape on the Mac cancels it. On tvOS,
+focus moves to Cancel and the remote's Menu button cancels. On watchOS, and at accessibility text
+sizes, the two buttons stack.
 
 ### Values and glyphs
 

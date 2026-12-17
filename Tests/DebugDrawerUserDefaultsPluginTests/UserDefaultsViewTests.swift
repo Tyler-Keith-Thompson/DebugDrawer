@@ -1,6 +1,6 @@
 // ViewInspector is linked on Apple platforms only, and the views are tested on the Mac.
 #if os(macOS)
-    import DebugDrawer
+    @testable import DebugDrawer
     @testable import DebugDrawerUserDefaultsPlugin
     import Foundation
     import SwiftUI
@@ -259,6 +259,40 @@
             }
             #expect(saved == [.number(4), .number(4)])
             #expect(kinds == ["q", "d"])
+        }
+
+        @Test("Delete Key asks first: Cancel deletes nothing, and the key is deleted once Delete Key is confirmed")
+        func deleteKeyAsksFirst() async throws {
+            var deletes = 0
+            let entry = DefaultsEntry(key: "apiBaseURL", value: .string("https://example.com"), domain: .persistent)
+            let row = DefaultsEntryRow(
+                entry: entry, redaction: .standard, isSelected: true, onSelect: {}, onSet: { _ in }, onDelete: { deletes += 1 }
+            )
+            let sut = try row.inspect().find(DebugDrawerConfirmationButton.self).actualView()
+            let expectedLabel = "Delete Key apiBaseURL"
+            var deletesWhileAsking = -1
+            var deletesAfterCancel = -1
+
+            try await ViewHosting.host(sut) {
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Delete Key").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    deletesWhileAsking = deletes
+                    try view.find(button: "Cancel").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    deletesAfterCancel = deletes
+                    try view.find(button: "Delete Key").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == expectedLabel }).tap()
+                }
+            }
+
+            #expect(deletesWhileAsking == 0)
+            #expect(deletesAfterCancel == 0)
+            #expect(deletes == 1)
         }
 
         @Test("A key from another domain names it, shows why it is read-only, and offers no editor or Delete Key")

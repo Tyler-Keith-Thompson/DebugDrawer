@@ -11,6 +11,38 @@
     @MainActor
     @Suite(.timeLimit(.minutes(1)))
     struct KeychainViewTests {
+        @Test("Delete asks first: Cancel deletes nothing, and the item is deleted once Delete is confirmed")
+        func deleteAsksFirst() async throws {
+            var deletes = 0
+            let selection = KeychainSelection(item: KeychainFixtures.password, value: .success(Data("s3cr3t".utf8)))
+            let detail = KeychainItemDetail(selection: selection, redaction: .standard, onDelete: { deletes += 1 })
+            let sut = try detail.inspect().find(DebugDrawerConfirmationButton.self).actualView()
+            let expectedLabel = "Delete \(KeychainFixtures.password.title)"
+            var deletesWhileAsking = -1
+            var deletesAfterCancel = -1
+
+            try await ViewHosting.host(sut) {
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Delete").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    deletesWhileAsking = deletes
+                    try view.find(button: "Cancel").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    deletesAfterCancel = deletes
+                    try view.find(button: "Delete").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == expectedLabel }).tap()
+                }
+            }
+
+            #expect(deletesWhileAsking == 0)
+            #expect(deletesAfterCancel == 0)
+            #expect(deletes == 1)
+        }
+
         @Test("A password's detail shows its accessibility, synchronizable and creation date among its attributes")
         func passwordDetailAttributes() throws {
             let selection = KeychainSelection(item: KeychainFixtures.password, value: .success(Data("s3cr3t-token".utf8)))
